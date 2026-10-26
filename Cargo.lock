@@ -665,6 +665,7 @@ dependencies = [
  "lex-core",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -687,6 +688,17 @@ dependencies = [
 name = "lex-diag"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "lex-pack"
+version = "0.1.0"
+dependencies = [
+ "lex-core",
+ "mez-canonical",
  "serde",
  "serde_json",
  "thiserror",

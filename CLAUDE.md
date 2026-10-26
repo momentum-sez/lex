@@ -126,17 +126,38 @@ Nineteen rules govern code-writing work. Apply judgment in proportion to risk.
 Keep `AGENTS.md` and `CLAUDE.md` aligned in requirements, paths, commands, and proof boundaries.
 Read closer instruction files before editing a subtree. Local guidance cannot weaken the rules above.
 Use the checked-out commit as the implementation baseline. A newer clone or proposal does not establish behavior here.
+Repository contributions use Apache-2.0. Preserve dependency license notices.
 
 ## Source routes
 
 - `Cargo.toml` records workspace membership and dependencies.
 - `crates/lex-core/` owns parsing, elaboration, admissibility, obligations, certificates, runtime caveat primitives, and the frontier `core_calculus`.
 - `crates/lex-cli/` owns the command-line authoring shell. `crates/lex-diag/` owns diagnostics.
+- `crates/lex-pack/src/lib.rs` owns pack compilation, content digests, rule-scope lookup, and the caller-supplied curator verifier interface.
+- `crates/lex-core/src/ast.rs` defines `AppliesTo` and the optional scope on `DefeasibleRule`.
 - `crates/mez-canonical/` supplies the local canonical types. This workspace does not require a sibling source checkout.
 - `docs/language-reference.md` owns the public language reference. `docs/language-spec.md` provides the explanatory overview.
-- `docs/frontier-work/08-lex-core-calculus.md` and `docs/frontier-work/09-rule-applies-to-and-pack-binding.md` record frontier designs.
+- `docs/frontier-work/08-lex-core-calculus.md` and `docs/frontier-work/09-rule-applies-to-and-pack-binding.md` record frontier designs. Check their implementation claims against current source.
 - `formal/coq/LexCore.v` and `formal/lean/LexCore.lean` contain the narrow core scaffolds.
 - `formal/coq/Lex/` contains the paper-level development. Read `formal/README.md` and `formal/coq/Lex/PaperMechanization.v` before changing it.
+
+## Local change discipline
+
+Name the affected theorem or admissibility lemma before changing formal sources.
+Name the affected elaboration, execution, or certificate surface before changing `crates/lex-core/`.
+Do not add speculative calculus extensions or undocumented abstractions to the command-line shell.
+Keep CLI, elaboration, and certificate edits within the required change. Do not refactor adjacent modules without a dependency.
+Obligation classification, narrowing, and certificate construction must remain deterministic.
+
+Read `docs/language-reference.md` before parser or elaborator edits. It governs executable boundaries when the explanatory specification differs.
+Read the corresponding formal files before changing code that implements their constructions.
+Preserve the formal statement's hypotheses and report any mismatch with executable behavior.
+Use the existing Rust and Coq conventions. Do not introduce a parallel formalization style.
+
+Property tests must check calculus invariants, not only successful parsing.
+Preserve proved lemmas and report every admitted or assumed premise reachable from a load-bearing theorem.
+A compiled file alone does not establish that its theorem has no assumptions.
+Checkpoint proof status between lemma changes and certificate-format effects between calculus changes.
 
 ## Verification
 
@@ -150,6 +171,7 @@ cargo clippy --workspace -- -D warnings
 
 For core formal changes, run `coqc LexCore.v` from `formal/coq/` or `lean LexCore.lean` from `formal/lean/`.
 Use the relevant formal directory's build instructions for dependent proofs. Record the files and assumptions each result covers.
+Verify changed executable boundaries against `docs/language-reference.md` and referenced tests.
 For instruction-only changes, review the diff, check local paths, and run the public-reference scan in `.github/workflows/forbidden-strings.yml`.
 
 ## Evidence boundaries
@@ -158,6 +180,7 @@ For instruction-only changes, review the diff, check local paths, and run the pu
 `check_admissibility_mode(_, HoleExtension)` accepts the supported extension forms with explicit residual obligations.
 Read `crates/lex-core/src/typecheck.rs` and the relevant tests before claiming those obligations are discharged.
 Parsing, elaboration, frontier representations, and residual acceptance do not establish a complete authority-checked verdict.
+Pack compilation does not prove curator authority. Read the caller-supplied verifier contract before claiming signature verification or admission.
 
 Keep executable behavior, frontier design, formal scaffolds, paper theorems, conjectures, and open obligations distinct.
 The narrow core scaffolds do not prove the full paper calculus.
@@ -167,3 +190,19 @@ Repair failed claims without deleting valid mathematics or silently weakening th
 Public companion references are limited to `github.com/momentum-sez/lex`, `github.com/momentum-sez/op`,
 `github.com/momentum-sez/gstore`, and `github.com/momentum-sez/stack`.
 Keep public instructions self-contained and free of private source paths.
+
+## Product descriptions
+
+When an artifact describes Mass, lead with these five value pillars before explaining its architecture:
+
+1. An AI-native operating system makes legal entities, organizations, and institutions programmable. Institutions are one kind of organization.
+2. End-to-end autonomous operation runs regulated formation, ownership, treasury, identity, consent, and compliance through agents, compliant-by-default and legal-by-default.
+3. Radical cost savings reduce the cost of operating a compliant entity.
+4. Radical headcount reduction permits operation with fewer people, down to the one-person company.
+5. Sovereign deployment gives a jurisdiction its own runtime node at the marginal cost of software, connected to other nodes by corridors.
+
+State no deployment time. The earlier ninety-day and under-ten-million-dollar deployment claims are retired.
+Then explain the rule engine and runtime engine: encoded law and the operations that execute against it.
+Mass mints and governs claims. The clearing-and-settlement layer prices and settles those claims.
+Do not describe Mass as only a rule engine, compliance engine, workflow tool, or administrative AI.
+Do not use institutional operating system, institutional OS, institutional infrastructure, or institutional platform as its category.
