@@ -1,9 +1,7 @@
 name: cold-clone
 
-# Verifies the workspace is genuinely self-contained: a fresh clone of
-# *this repository alone* (no sibling checkouts, no preconfigured
-# environment) builds and tests cleanly. Catches any path dependency that
-# silently relies on a sibling repo.
+# Verify the event revision in a fresh worktree without sibling sources.
+# Build and test that same worktree to detect external path dependencies.
 
 on:
   push:
@@ -22,21 +20,22 @@ jobs:
         run: |
           set -euo pipefail
           scratch=$(mktemp -d)
-          cd "$scratch"
-          git clone "https://github.com/${{ github.repository }}.git" repo
-          cd repo
-          git checkout "${{ github.sha }}"
-          # Confirm no sibling repos exist; the workspace must build
-          # without anything outside this repo.
-          ls -la ..
+          git clone --no-checkout "https://github.com/${{ github.repository }}.git" "$scratch/repository"
+          git -C "$scratch/repository" fetch origin "$GITHUB_SHA"
+          git -C "$scratch/repository" worktree add "$scratch/source" \
+            -b "verification/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA"
+          test "$(git -C "$scratch/source" rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'LEX_COLD_CLONE=%s\n' "$scratch/source" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - name: cargo check from scratch clone
         run: |
-          scratch=$(ls -d /tmp/tmp.*/repo 2>/dev/null | head -1)
-          cd "$scratch"
+          set -euo pipefail
+          test "$(git -C "$LEX_COLD_CLONE" rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$LEX_COLD_CLONE"
           cargo check --workspace --all-targets
       - name: cargo test from scratch clone
         run: |
-          scratch=$(ls -d /tmp/tmp.*/repo 2>/dev/null | head -1)
-          cd "$scratch"
+          set -euo pipefail
+          test "$(git -C "$LEX_COLD_CLONE" rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$LEX_COLD_CLONE"
           cargo test --workspace --all-targets

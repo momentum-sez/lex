@@ -9,7 +9,7 @@ sovereign-kernel authors
 
 Canonical public reference: `docs/language-reference.md`
 
-Companion proposal: `~/op/docs/proposal-lex-rule-contract-and-pack-binding.md`
+Companion proposal: [Op rule contracts and pack binding](https://github.com/momentum-sez/op/blob/frontier/lex-rule-contracts/docs/proposal-lex-rule-contract-and-pack-binding.md)
 (extends `Contract` with a `LexRule(LexRuleRef)` variant; specifies pack
 consumption from Op's side; the two proposals must land together).
 

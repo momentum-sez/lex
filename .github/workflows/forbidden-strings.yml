@@ -1,8 +1,8 @@
 name: forbidden-strings
 
-# Hygiene check: no closed-repository path references in public artifacts.
-# Fails the build on any match. This workflow file itself is excluded from
-# the scan since it necessarily names the forbidden substrings as patterns.
+# Check public artifacts for local paths and unapproved repository URLs.
+# Check Cargo paths without rejecting dependencies inside this repository.
+# Exclude this file from text scans because it contains the search patterns.
 
 on:
   push:
@@ -19,40 +19,27 @@ jobs:
         run: |
           set -euo pipefail
           patterns=(
-            '\.\./kernel/'
-            '\.\./\.\./kernel/'
-            '\.\./\.\./\.\./kernel/'
-            '\.\./moxie/'
-            '\.\./centcom/'
-            '\.\./momentum/'
-            '\.\./momentum-research/'
-            '\.\./momentum-dev/'
-            '\.\./momentum-docs/'
-            '~/kernel/'
-            '~/moxie/'
-            '~/centcom/'
-            '~/momentum/'
-            '~/momentum-research/'
-            '~/momentum-dev/'
-            '~/momentum-docs/'
-            '/Users/[^/]*/kernel/'
-            '/home/[^/]*/kernel/'
-            'path = "\.\./.*kernel'
-            'kernel-integration'
-            'the kernel repo'
-            'in the kernel repo'
-            'kernel tree'
+            '/Users/[^/]+/'
+            '/home/[^/]+/'
+            '/private/tmp/'
+            '~/[^[:space:]]+'
+            'file://'
+            'git[+]ssh://'
           )
           fail=0
           for p in "${patterns[@]}"; do
-            matches=$(git grep -nE "$p" -- \
+            if matches=$(git grep -nE "$p" -- \
               ':(exclude).github/workflows/forbidden-strings.yml' \
-              ':(exclude)Cargo.lock' \
-              || true)
-            if [ -n "$matches" ]; then
+              ':(exclude)Cargo.lock'); then
               echo "::error::forbidden-strings matched pattern: $p"
               echo "$matches"
               fail=1
+            else
+              scan_status=$?
+              if [ "$scan_status" -ne 1 ]; then
+                echo "::error::forbidden-strings scan failed with status $scan_status"
+                exit "$scan_status"
+              fi
             fi
           done
           if [ "$fail" -ne 0 ]; then
@@ -60,4 +47,61 @@ jobs:
             echo "Closed-repository references detected in public files."
             exit 1
           fi
+          if urls=$(git grep -nEo \
+            '(https?://github\.com/|git@github\.com:)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' -- \
+            ':(exclude).github/workflows/forbidden-strings.yml' \
+            ':(exclude)Cargo.lock'); then
+            if unexpected=$(printf '%s\n' "$urls" | grep -vE \
+              ':[0-9]+:(https?://github\.com/|git@github\.com:)momentum-sez/(lex|op|gstore|stack)(\.git)?$'); then
+              echo "::error::unapproved GitHub repository references"
+              echo "$unexpected"
+              exit 1
+            else
+              scan_status=$?
+              if [ "$scan_status" -ne 1 ]; then
+                echo "::error::GitHub repository filter failed with status $scan_status"
+                exit "$scan_status"
+              fi
+            fi
+          else
+            scan_status=$?
+            if [ "$scan_status" -ne 1 ]; then
+              echo "::error::GitHub repository scan failed with status $scan_status"
+              exit "$scan_status"
+            fi
+          fi
           echo "No forbidden strings detected."
+      - name: check manifest path containment
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import subprocess
+          import tomllib
+
+          root = Path.cwd().resolve()
+          manifests = subprocess.check_output(
+              ["git", "ls-files", "-z", "*Cargo.toml"]
+          ).decode().split("\0")
+
+          def paths(value):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      if key == "path" and isinstance(child, str):
+                          yield child
+                      else:
+                          yield from paths(child)
+              elif isinstance(value, list):
+                  for child in value:
+                      yield from paths(child)
+
+          failures = []
+          for name in filter(None, manifests):
+              manifest = root / name
+              for value in paths(tomllib.loads(manifest.read_text())):
+                  target = (manifest.parent / value).resolve()
+                  if not target.is_relative_to(root):
+                      failures.append(f"{name}: path {value!r} leaves the repository")
+          if failures:
+              raise SystemExit("\n".join(failures))
+          print("All manifest paths stay inside the repository.")
+          PYTHON
