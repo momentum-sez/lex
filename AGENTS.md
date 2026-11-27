@@ -56,6 +56,8 @@ All maintained English technical prose must follow ASD-STE100 Simplified Technic
 - Apply this rule to the surrounding explanations.
 - Formal research can use accepted subject terms. This rule still controls its English sentence structure.
 
+When writing, revising, integrating or refereeing mathematics or physics in any medium, apply the common scientific writing standard supplied by the host. Begin with the question and a worked case that motivates the construction. Define terms before use and give the calculation or proof step that connects the ideas. Preserve hypotheses, signs, normalization and claim status. Give a physical observable its preparation, operation, regime, units or normalization, and supporting evidence. Identify a prediction, a comparison within a model, or a measurement with its uncertainty as applicable. Cite the statement or evidence at its actual destination.
+
 ## V. Artifact Hygiene
 
 Material that informs the repository should live in the repository or in a referenced public source. Do not rely on ephemeral local downloads or private-only artifacts for public claims.
