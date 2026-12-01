@@ -302,8 +302,11 @@ fn declaration_replacement_does_not_reuse_stale_formation() {
         .with_named_constant("A", Term::type_sort(0))
         .with_named_constant("a", Term::constant("A"));
     validate_context(&ctx).unwrap();
+    let child = ctx.extend(Term::constant("A"));
     let changed = ctx.with_named_constant("A", Term::annot(Term::type_sort(0), Term::IntLit(0)));
     assert!(check(&changed, &Term::constant("a"), &Term::constant("A")).is_err());
+    check(&ctx, &Term::constant("a"), &Term::constant("A")).unwrap();
+    check(&child, &var(0), &Term::constant("A")).unwrap();
 }
 
 #[test]
@@ -377,7 +380,9 @@ fn unused_declaration_levels_are_bounded_before_validation_or_error_cloning() {
                     let term = if local {
                         ctx.entries.pop().unwrap()
                     } else {
-                        ctx.globals.remove(&QualIdent::simple("unused")).unwrap()
+                        Arc::make_mut(&mut ctx.globals)
+                            .remove(&QualIdent::simple("unused"))
+                            .unwrap()
                     };
                     assert_eq!(
                         check_admissibility_mode(&term, AdmissibilityMode::HoleExtension),
@@ -433,7 +438,9 @@ fn unsupported_declaration_payloads_are_bounded_before_diagnostic_cloning() {
                     let term = if local {
                         ctx.entries.pop().unwrap()
                     } else {
-                        ctx.globals.remove(&QualIdent::simple("unused")).unwrap()
+                        Arc::make_mut(&mut ctx.globals)
+                            .remove(&QualIdent::simple("unused"))
+                            .unwrap()
                     };
                     // Destruction is separate from the checker boundary under test.
                     match term {

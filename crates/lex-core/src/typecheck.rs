@@ -34,6 +34,7 @@
 //! [`Context`] provides a global signature entry for the name.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::ast::{Constructor, EffectRow, Level, Pattern, QualIdent, Sort, Term};
 use crate::prelude::is_prelude_constructor;
@@ -75,7 +76,7 @@ pub struct Context {
     /// Entries from outermost (index 0 in the Vec) to innermost (last).
     entries: Vec<Term>,
     /// Global constant signature available to the checker.
-    globals: HashMap<QualIdent, Term>,
+    globals: Arc<HashMap<QualIdent, Term>>,
 }
 
 impl Context {
@@ -83,7 +84,7 @@ impl Context {
     pub fn empty() -> Self {
         Self {
             entries: Vec::new(),
-            globals: HashMap::new(),
+            globals: Arc::default(),
         }
     }
 
@@ -121,12 +122,9 @@ impl Context {
     /// Add a global declaration. Declaration order permits forward references.
     /// Public checking and inference validate declaration types before use.
     pub fn with_constant(&self, name: QualIdent, ty: Term) -> Self {
-        let mut globals = self.globals.clone();
-        globals.insert(name, ty);
-        Self {
-            entries: self.entries.clone(),
-            globals,
-        }
+        let mut context = self.clone();
+        Arc::make_mut(&mut context.globals).insert(name, ty);
+        context
     }
 
     /// Register a simple single-segment global constant.
@@ -2653,12 +2651,10 @@ fn validate_global(
     }
     let mut fuel = MAX_WHNF_FUEL;
     let _ = infer_sort(checked, ty, 0, &mut fuel)?;
+    Arc::make_mut(&mut checked.globals).insert(name.clone(), ty.clone());
     if crate::prelude::is_prelude_constructor(&name.to_dotted()) {
-        let mut with_declaration = checked.clone();
-        with_declaration.globals.insert(name.clone(), ty.clone());
-        let _ = constructor_telescope(&with_declaration, name, 0, &mut fuel)?;
+        let _ = constructor_telescope(checked, name, 0, &mut fuel)?;
     }
-    checked.globals.insert(name.clone(), ty.clone());
     visiting.remove(name);
     Ok(())
 }
