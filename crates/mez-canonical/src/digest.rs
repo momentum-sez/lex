@@ -66,7 +66,7 @@ impl ContentDigest {
 
     /// Return the digest as a lowercase hex string.
     pub fn to_hex(&self) -> String {
-        self.bytes.iter().map(|b| format!("{b:02x}")).collect()
+        format!("{:x}", sha2::digest::Output::<Sha256>::from(self.bytes))
     }
 
     /// Reconstruct a SHA-256 `ContentDigest` from a 64-character hex string.
@@ -164,10 +164,9 @@ pub fn sha256_digest(canonical: &CanonicalBytes) -> ContentDigest {
 /// For structured domain objects, prefer [`sha256_digest`] with
 /// [`CanonicalBytes`](crate::canonical::CanonicalBytes).
 pub fn sha256_raw(data: &[u8]) -> String {
-    let mut hasher = Sha256::new();
+    let mut hasher = Sha256Accumulator::new();
     hasher.update(data);
-    let out = hasher.finalize();
-    out.iter().map(|b| format!("{b:02x}")).collect()
+    hasher.finalize_hex()
 }
 
 /// Compute SHA-256 of raw bytes, returning the 32-byte digest.
@@ -221,10 +220,7 @@ impl Sha256Accumulator {
 
     /// Finalise into a lowercase hex string.
     pub fn finalize_hex(self) -> String {
-        self.finalize_bytes()
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect()
+        self.finalize().to_hex()
     }
 }
 

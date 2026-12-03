@@ -115,14 +115,11 @@ fn coerce_json_value(value: Value) -> Result<Value, CanonicalizationError> {
                 Err(CanonicalizationError::FloatRejected(f64::NAN))
             }
         }
-        Value::Object(map) => {
-            // serde_json::Map is BTreeMap by default → keys already sorted.
-            // We rebuild to coerce child values.
-            let mut coerced = serde_json::Map::new();
-            for (k, v) in map {
-                coerced.insert(k, coerce_json_value(v)?);
+        Value::Object(mut map) => {
+            for child in map.values_mut() {
+                *child = coerce_json_value(child.take())?;
             }
-            Ok(Value::Object(coerced))
+            Ok(Value::Object(map))
         }
         Value::Array(arr) => {
             let coerced: Result<Vec<_>, _> = arr.into_iter().map(coerce_json_value).collect();
